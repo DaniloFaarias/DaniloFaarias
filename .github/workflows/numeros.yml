@@ -1,0 +1,34 @@
+name: Atualizar números
+
+on:
+  schedule:
+    - cron: "17 9 * * *" # 06:17 em São Paulo
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: numeros
+
+jobs:
+  numeros:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 -m unittest teste_numeros
+        working-directory: ferramentas
+      - run: python3 ferramentas/numeros.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      # Branch separada, sempre com um commit só, fora do histórico da main.
+      - name: Publicar na branch numeros
+        run: |
+          mkdir saida && cp assets/atividade.svg assets/linguagens.svg saida/
+          cd saida
+          git init -q -b numeros
+          git add .
+          git -c user.name="Danilo Farias" -c user.email="113481690+DaniloFaarias@users.noreply.github.com" commit -qm "Atualiza os números do perfil"
+          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" numeros
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
